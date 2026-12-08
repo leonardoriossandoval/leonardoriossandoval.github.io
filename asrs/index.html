@@ -84,7 +84,7 @@ td.opt input:focus-visible+.x{visibility:visible;color:#7aa7d6}
 td.opt.on input:focus-visible+.x{color:var(--ink)}
 tr.sep td{background:#8f9196;height:14px;padding:0}
 tr.miss th.q{background:#fff4e5}
-.foot{font-size:12px;font-style:italic;color:var(--mute);margin:12px 0 0}
+.prog{margin:14px 0 0;font-size:14px;color:var(--mute);text-align:right}
 
 .result{margin-top:18px;border:1px solid var(--line);background:var(--soft);border-radius:6px;padding:12px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:center}
 .result .big{font:600 40px/1 "Source Serif 4",Georgia,serif;grid-row:span 2}
@@ -126,9 +126,8 @@ tr.miss th.q{background:#fff4e5}
     <tbody id="items"></tbody>
   </table>
 
-  <div class="result" id="result" aria-live="polite"></div>
+  <p class="prog" id="prog" aria-live="polite"></p>
 
-  <p class="foot">Parte A (ítems 1-6): cuatro o más cruces en áreas sombreadas: compatible con Adult-ADHD. Parte B (ítems 7-18): ítems adicionales, especialmente si son marcados sus áreas sombreadas. Fuente: http://med.nyu.edu/adultadhdnewsletter, spring 2005, vol 1 No 1.</p>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -162,24 +161,17 @@ tr.miss th.q{background:#fff4e5}
   $('hdr').innerHTML = OPTS.map(o => `<th>${o}</th>`).join('');
 
   const row = (q, i) => `<tr class="item" id="r${i}"><th class="q" scope="row">${i+1}. ...${q[0]}</th>${
-    OPTS.map((o, j) => `<td class="opt${j >= q[1] ? ' sh' : ''}"><label data-l="${o}"><input type="radio" name="q${i}" value="${j}" aria-label="Ítem ${i+1}: ${o}"><span class="x">X</span></label></td>`).join('')
+    OPTS.map((o, j) => `<td class="opt"><label data-l="${o}"><input type="radio" name="q${i}" value="${j}" aria-label="Ítem ${i+1}: ${o}"><span class="x">X</span></label></td>`).join('')
   }</tr>`;
   $('items').innerHTML = Q.slice(0,6).map((q,i)=>row(q,i)).join('') +
-    '<tr class="sep"><td colspan="6"></td></tr>' +
     Q.slice(6).map((q,i)=>row(q,i+6)).join('');
 
   const answer = i => { const c = document.querySelector(`input[name=q${i}]:checked`); return c ? +c.value : null; };
 
   function update(){
     document.querySelectorAll('td.opt').forEach(td => td.classList.toggle('on', td.querySelector('input').checked));
-    let a = 0, b = 0, n = 0;
-    Q.forEach((q, i) => { const v = answer(i); if (v === null) return; n++; if (v >= q[1]) (i < 6 ? a++ : b++); });
-    const doneA = Q.slice(0,6).every((_, i) => answer(i) !== null);
-    let t;
-    if (!doneA) t = 'Parte A incompleta';
-    else t = a >= 4 ? 'Parte A: 4 o más en zona sombreada (criterio del cribado positivo)' : 'Parte A: menos de 4 en zona sombreada';
-    $('result').innerHTML = `<div class="big">${a}/6</div><div class="t">${t}</div>
-      <div class="s">Parte B: ${b}/12 en zona sombreada · ${n}/18 ítems respondidos. Herramienta de cribado; no es un diagnóstico.</div>`;
+    const n = Q.filter((_, i) => answer(i) !== null).length;
+    $('prog').textContent = `${n}/18 preguntas respondidas`;
     return n;
   }
 
@@ -202,6 +194,7 @@ tr.miss th.q{background:#fff4e5}
     update();
   });
 
+  const pack = o => 'LRFORM:' + encodeURIComponent(JSON.stringify(o)).replace(/[()!'*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
   const fmt = v => v ? v.split('-').reverse().join('/') : '';
 
   // Construye el PDF directamente (texto vectorial), sin capturas de pantalla
@@ -258,9 +251,8 @@ tr.miss th.q{background:#fff4e5}
 
     const body = [];
     Q.forEach((q, i) => {
-      if (i === 6) body.push([{content: '', colSpan: 6, styles: {fillColor: [140, 142, 146], minCellHeight: 3, cellPadding: 0}}]);
       const a = answer(i);
-      body.push([`${i + 1}. ...${q[0]}`, ...OPTS.map((_, j) => ({content: a === j ? 'X' : '', styles: {fillColor: j >= q[1] ? [210, 211, 214] : [255, 255, 255]}}))]);
+      body.push([`${i + 1}. ...${q[0]}`, ...OPTS.map((_, j) => ({content: a === j ? 'X' : '', styles: {fillColor: [255, 255, 255]}}))]);
     });
     doc.autoTable({
       startY: y, margin: {left: L, right: 210 - R}, theme: 'grid',
@@ -277,21 +269,9 @@ tr.miss th.q{background:#fff4e5}
     });
     y = doc.lastAutoTable.finalY + 5;
 
-    // Resultado
-    let a = 0, b = 0, n = 0;
-    Q.forEach((q, i) => { const v = answer(i); if (v === null) return; n++; if (v >= q[1]) (i < 6 ? a++ : b++); });
-    const doneA = Q.slice(0, 6).every((_, i) => answer(i) !== null);
-    if (y > 270) { doc.addPage(); y = 15; }
-    doc.setFillColor(243, 245, 248); doc.setDrawColor(200); doc.roundedRect(L, y, W, 14, 1.5, 1.5, 'FD');
-    doc.setFont('times', 'bold'); doc.setFontSize(18); doc.text(`${a}/6`, L + 4, y + 9.5);
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5);
-    doc.text(!doneA ? 'Parte A incompleta' : a >= 4 ? 'Parte A: 4 o más en zona sombreada (criterio del cribado positivo)' : 'Parte A: menos de 4 en zona sombreada', L + 22, y + 5.8);
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(90);
-    doc.text(`Parte B: ${b}/12 en zona sombreada · ${n}/18 ítems respondidos. Herramienta de cribado; no es un diagnóstico.`, L + 22, y + 10.5);
-    y += 19;
-    doc.setFont('helvetica', 'italic'); doc.setFontSize(7.5);
-    doc.text(doc.splitTextToSize('Parte A (ítems 1-6): cuatro o más cruces en áreas sombreadas: compatible con Adult-ADHD. Parte B (ítems 7-18): ítems adicionales, especialmente si son marcados sus áreas sombreadas. Fuente: http://med.nyu.edu/adultadhdnewsletter, spring 2005, vol 1 No 1.', W), L, y);
-    doc.setTextColor(0);
+    // Respuestas legibles por la página de corrección (no se muestran en el PDF)
+    doc.setProperties({title: 'ASRS-V1.1', subject: 'Cuestionario ASRS-V1.1', creator: 'leonardoriossandoval.github.io',
+      keywords: pack({t: 'ASRS', v: 1, n: $('nombre').value.trim(), f: $('fecha').value, r: Q.map((_, i) => answer(i) ?? -1)})});
     return doc;
   }
 

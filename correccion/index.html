@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corrección de cribados</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1a1a1a;--mute:#5b5f66;--line:#c9ccd1;--shade:#d9dadd;--acc:#1f4e79;--soft:#f3f5f8;--warn:#9a3d00;--warnbg:#fff3e6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#eceef1;color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.toolbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px max(4vw,14px);background:#fff;border-bottom:1px solid var(--line)}
+.back{color:var(--acc);font-weight:600;text-decoration:none}
+button,.pick{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--acc);background:#fff;color:var(--acc);cursor:pointer;display:inline-flex;align-items:center}
+button.main{background:var(--acc);color:#fff}
+button:focus-visible,.pick:focus-within{outline:3px solid #7aa7d6;outline-offset:2px}
+.wrap{max-width:980px;margin:24px auto;padding:0 14px}
+h1{font:600 28px/1.15 "Source Serif 4",Georgia,serif;margin:0 0 6px}
+.lead{color:var(--mute);margin:0 0 18px}
+.drop{border:2px dashed #9fb3c8;border-radius:12px;background:#fff;padding:28px 20px;text-align:center;transition:background .15s,border-color .15s}
+.drop.over{background:#eef4fa;border-color:var(--acc)}
+.drop p{margin:0 0 12px}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.note{font-size:14px;color:var(--mute);margin:10px 0 0}
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <span><a class="back" href="../">← Leo Ríos</a> · <b>Corrección de cribados</b> (ASRS-V1.1 · BDI-II)</span>
+  <button type="button" id="reset">Vaciar</button>
+</div>
+
+<div class="wrap">
+  <h1>Corrección de cribados</h1>
+  <p class="lead">Arrastra aquí los PDF que han generado los pacientes con los formularios ASRS-V1.1 y BDI-II. Se corrigen al momento y puedes descargar un informe de corrección.</p>
+
+  <div class="drop" id="drop">
+    <p>Arrastra uno o varios PDF aquí</p>
+    <label class="pick">Elegir archivos<input type="file" id="file" accept="application/pdf,.pdf" multiple></label>
+    <p class="note">Los archivos se leen en tu navegador: no se suben ni se guardan en ningún sitio.</p>
+  </div>
+
+<style>
+.list{display:grid;gap:18px;margin-top:22px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.card h2{font:600 21px/1.2 "Source Serif 4",Georgia,serif;margin:0}
+.meta{color:var(--mute);font-size:14px;margin:4px 0 14px}
+.err{border-color:#e0a070;background:var(--warnbg)}
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--soft);border-radius:8px;padding:10px 14px}
+.kpi .v{font:600 30px/1.1 "Source Serif 4",Georgia,serif}
+.kpi .l{font-size:14px;color:var(--mute)}
+.kpi.pos{background:#fde9e7}.kpi.pos .v{color:#a1261b}
+.alert{background:var(--warnbg);border:1px solid #f0b37e;color:var(--warn);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-weight:600}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border:1px solid #444;padding:4px 6px;vertical-align:middle}
+thead th{font-weight:600;font-size:12.5px;background:#fff}
+td.o{width:64px;text-align:center;font-weight:600}
+td.o.sh{background:var(--shade)}
+tr.sep td{background:#8f9196;height:8px;padding:0}
+td.n{text-align:right;width:60px;font-variant-numeric:tabular-nums}
+td.n.hi{font-weight:600}
+.small{font-size:13px;color:var(--mute);margin:10px 0 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+</style>
+  <div class="list" id="list"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const fmt = v => v ? String(v).split('-').reverse().join('/') : '—';
+
+  /* ---------- ASRS-V1.1 ---------- */
+  const A_OPTS = ['Nunca','Raramente','Algunas veces','A menudo','Muy a menudo'];
+  // [ítem abreviado, primera columna sombreada]
+  const A_Q = [
+    ['Acabar los últimos detalles de una tarea',2],['Poner las cosas en orden (organización)',2],['Recordar citas u obligaciones',2],
+    ['Evitar o posponer tareas que requieren pensar',3],['Inquietud de manos o pies sentado',3],['Muy activo/a, como impulsado/a por un motor',3],
+    ['Errores por descuido en tareas monótonas o difíciles',3],['Mantener la atención en tareas repetitivas',3],['Concentrarse en lo que le dicen',2],
+    ['Perder cosas o dejarlas fuera de su sitio',3],['Distracción por actividades o ruidos',3],['Levantarse del asiento cuando debe estar sentado/a',2],
+    ['Sentirse inquieto/a o moverse nerviosamente',3],['Dificultad para desacelerar y relajarse',3],['Muy hablador/a en reuniones sociales',3],
+    ['Acabar las frases de los demás',2],['Dificultad para esperar su turno',3],['Interrumpir a otros cuando están ocupados',3]
+  ];
+  function scoreASRS(r){
+    let a = 0, b = 0;
+    r.forEach((v, i) => { if (v >= 0 && v >= A_Q[i][1]) (i < 6 ? a++ : b++); });
+    const doneA = r.slice(0, 6).every(v => v >= 0);
+    return {a, b, doneA, pos: doneA && a >= 4, n: r.filter(v => v >= 0).length};
+  }
+
+  /* ---------- BDI-II ---------- */
+  const B_T = ['Tristeza','Pesimismo','Sentimientos de fracaso','Pérdida de placer','Sentimientos de culpa','Sentimientos de castigo','Insatisfacción con uno mismo','Auto-críticas','Pensamientos o deseos de suicidio','Llanto','Agitación','Pérdida de interés','Indecisión','Inutilidad','Pérdida de energía','Cambios en el patrón de sueño','Irritabilidad','Cambios en el apetito','Dificultad de concentración','Cansancio o fatiga','Pérdida de interés en el sexo'];
+  const AB = [[0,'0'],[1,'1a'],[1,'1b'],[2,'2a'],[2,'2b'],[3,'3a'],[3,'3b']];
+  const bOpt = (i, j) => (i === 15 || i === 17) ? AB[j] : [j, String(j)];
+  const band = t => t <= 13 ? 'Mínima' : t <= 19 ? 'Leve' : t <= 28 ? 'Moderada' : 'Grave';
+  function scoreBDI(r){
+    let total = 0;
+    r.forEach((j, i) => { if (j >= 0) total += bOpt(i, j)[0]; });
+    return {total, n: r.filter(v => v >= 0).length, i9: r[8] >= 0 ? bOpt(8, r[8])[0] : null};
+  }
+
+  /* ---------- lectura del PDF ---------- */
+  async function readPdf(file){
+    const buf = await file.arrayBuffer();
+    const txt = new TextDecoder('latin1').decode(buf);
+    const m = txt.match(/LRFORM:([A-Za-z0-9%._~-]+)/);
+    if (!m) throw new Error('Este PDF no contiene respuestas legibles. Tiene que ser un PDF generado con los formularios ASRS-V1.1 o BDI-II de esta web (versión actual).');
+    const d = JSON.parse(decodeURIComponent(m[1]));
+    if (!['ASRS','BDI'].includes(d.t) || !Array.isArray(d.r)) throw new Error('Formato no reconocido.');
+    if ((d.t === 'ASRS' && d.r.length !== 18) || (d.t === 'BDI' && d.r.length !== 21)) throw new Error('El número de respuestas no coincide con el test.');
+    return d;
+  }
+
+  const results = [];
+
+  function renderASRS(d, k){
+    const s = scoreASRS(d.r);
+    const rows = A_Q.map((q, i) => (i === 6 ? '<tr class="sep"><td colspan="6"></td></tr>' : '') +
+      `<tr><th scope="row" style="text-align:left;font-weight:400">${i + 1}. ${esc(q[0])}</th>${
+        A_OPTS.map((_, j) => `<td class="o${j >= q[1] ? ' sh' : ''}">${d.r[i] === j ? 'X' : ''}</td>`).join('')}</tr>`).join('');
+    return `<div class="score">
+        <div class="kpi${s.pos ? ' pos' : ''}"><div class="v">${s.a}/6</div><div class="l">Parte A en zona sombreada</div></div>
+        <div class="kpi"><div class="v">${s.b}/12</div><div class="l">Parte B en zona sombreada</div></div>
+        <div class="kpi${s.pos ? ' pos' : ''}"><div class="v" style="font-size:20px;padding-top:6px">${!s.doneA ? 'Parte A incompleta' : s.pos ? 'Compatible con TDAH adulto' : 'No cumple el criterio'}</div><div class="l">Criterio: 4 o más en Parte A</div></div>
+      </div>
+      <div class="scroll"><table><thead><tr><th style="text-align:left">Ítem</th>${A_OPTS.map(o => `<th>${o}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="small">${s.n}/18 ítems respondidos. Parte A (1-6): cuatro o más en áreas sombreadas, compatible con TDAH adulto. Parte B (7-18): información adicional. Cribado, no diagnóstico.</p>`;
+  }
+
+  function renderBDI(d){
+    const s = scoreBDI(d.r);
+    const rows = B_T.map((t, i) => {
+      const j = d.r[i], o = j >= 0 ? bOpt(i, j) : null;
+      return `<tr${i === 8 && o && o[0] > 0 ? ' style="background:#fff3e6"' : ''}><th scope="row" style="text-align:left;font-weight:400">${i + 1}. ${esc(t)}</th><td class="n">${o ? esc(o[1]) : '—'}</td><td class="n${o && o[0] >= 2 ? ' hi' : ''}">${o ? o[0] : '—'}</td></tr>`;
+    }).join('');
+    return `${s.i9 > 0 ? `<div class="alert">Ítem 9 (pensamientos o deseos de suicidio): respuesta ${esc(bOpt(8, d.r[8])[1])}. Valorar riesgo.</div>` : ''}
+      <div class="score">
+        <div class="kpi"><div class="v">${s.total}</div><div class="l">Puntuación total (0-63)</div></div>
+        <div class="kpi${s.total >= 20 ? ' pos' : ''}"><div class="v" style="font-size:22px;padding-top:4px">${s.n === 21 ? band(s.total) : 'Incompleto'}</div><div class="l">${s.n}/21 grupos respondidos</div></div>
+      </div>
+      <div class="scroll"><table><thead><tr><th style="text-align:left">Grupo</th><th>Opción</th><th>Puntos</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="small">Rangos orientativos: 0-13 mínima · 14-19 leve · 20-28 moderada · 29-63 grave. Cribado, no diagnóstico.</p>`;
+  }
+
+  function render(){
+    $('list').innerHTML = results.map((x, k) => x.error
+      ? `<article class="card err"><h2>${esc(x.file)}</h2><p class="meta">${esc(x.error)}</p></article>`
+      : `<article class="card">
+          <h2>${x.d.t === 'ASRS' ? 'ASRS-V1.1' : 'BDI-II'} · ${esc(x.d.n || 'Sin nombre')}</h2>
+          <p class="meta">Fecha: ${esc(fmt(x.d.f))} · Archivo: ${esc(x.file)}</p>
+          ${x.d.t === 'ASRS' ? renderASRS(x.d) : renderBDI(x.d)}
+          <div class="actions"><button type="button" class="main" data-k="${k}">Descargar corrección (PDF)</button></div>
+        </article>`).join('');
+  }
+
+  async function addFiles(files){
+    for (const f of files) {
+      try { results.push({file: f.name, d: await readPdf(f)}); }
+      catch (e) { results.push({file: f.name, error: e.message}); }
+    }
+    render();
+  }
+
+  /* ---------- informe PDF ---------- */
+  function report(x){
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({unit: 'mm', format: 'a4'});
+    const d = x.d, L = 14, R = 196;
+    doc.setFont('times', 'bold'); doc.setFontSize(16);
+    doc.text(`Corrección ${d.t === 'ASRS' ? 'ASRS-V1.1' : 'BDI-II'}`, L, 18);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
+    doc.text(`Nombre: ${d.n || '—'}     Fecha del cuestionario: ${fmt(d.f)}`, L, 26);
+    doc.setLineWidth(0.3); doc.line(L, 29, R, 29);
+    let y = 37;
+    if (d.t === 'ASRS') {
+      const s = scoreASRS(d.r);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
+      doc.text(`Parte A: ${s.a}/6 en zona sombreada — ${!s.doneA ? 'incompleta' : s.pos ? 'compatible con TDAH adulto' : 'no cumple el criterio'}`, L, y); y += 6;
+      doc.setFont('helvetica', 'normal');
+      doc.text(`Parte B: ${s.b}/12 en zona sombreada · ${s.n}/18 ítems respondidos`, L, y); y += 5;
+      const body = [];
+      A_Q.forEach((q, i) => {
+        if (i === 6) body.push([{content: '', colSpan: 6, styles: {fillColor: [140, 142, 146], minCellHeight: 2.5, cellPadding: 0}}]);
+        body.push([`${i + 1}. ${q[0]}`, ...A_OPTS.map((_, j) => ({content: d.r[i] === j ? 'X' : '', styles: {fillColor: j >= q[1] ? [210, 211, 214] : [255, 255, 255], halign: 'center', fontStyle: 'bold'}}))]);
+      });
+      doc.autoTable({startY: y, margin: {left: L, right: 14}, theme: 'grid', head: [['Ítem', ...A_OPTS]], body,
+        styles: {fontSize: 8.5, lineColor: [40, 40, 40], lineWidth: 0.2, textColor: 0, cellPadding: 1.6},
+        headStyles: {fillColor: [255, 255, 255], textColor: 0, halign: 'center'},
+        columnStyles: {1: {cellWidth: 17}, 2: {cellWidth: 19}, 3: {cellWidth: 17}, 4: {cellWidth: 17}, 5: {cellWidth: 17}}});
+      y = doc.lastAutoTable.finalY + 6;
+      doc.setFont('helvetica', 'italic'); doc.setFontSize(8); doc.setTextColor(90);
+      doc.text(doc.splitTextToSize('Parte A (ítems 1-6): cuatro o más cruces en áreas sombreadas: compatible con TDAH adulto. Parte B (ítems 7-18): ítems adicionales. Cribado, no diagnóstico.', R - L), L, y);
+    } else {
+      const s = scoreBDI(d.r);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
+      doc.text(`Puntuación total: ${s.total} / 63 — ${s.n === 21 ? band(s.total) : `incompleto (${s.n}/21)`}`, L, y); y += 6;
+      if (s.i9 > 0) { doc.setTextColor(154, 61, 0); doc.text(`Ítem 9 (pensamientos o deseos de suicidio): respuesta ${bOpt(8, d.r[8])[1]}. Valorar riesgo.`, L, y); doc.setTextColor(0); y += 6; }
+      doc.autoTable({startY: y, margin: {left: L, right: 14}, theme: 'grid', head: [['Grupo', 'Opción', 'Puntos']],
+        body: B_T.map((t, i) => { const o = d.r[i] >= 0 ? bOpt(i, d.r[i]) : null; return [`${i + 1}. ${t}`, o ? o[1] : '—', o ? String(o[0]) : '—']; }),
+        foot: [['Total', '', String(s.total)]],
+        styles: {fontSize: 9, lineColor: [40, 40, 40], lineWidth: 0.2, textColor: 0, cellPadding: 1.5},
+        headStyles: {fillColor: [255, 255, 255], textColor: 0}, footStyles: {fillColor: [243, 245, 248], textColor: 0},
+        columnStyles: {1: {cellWidth: 22, halign: 'center'}, 2: {cellWidth: 22, halign: 'center'}},
+        didParseCell: c => { if (c.section === 'body' && c.row.index === 8 && s.i9 > 0) c.cell.styles.fillColor = [255, 243, 230]; }});
+      y = doc.lastAutoTable.finalY + 6;
+      doc.setFont('helvetica', 'italic'); doc.setFontSize(8); doc.setTextColor(90);
+      doc.text('Rangos orientativos: 0-13 mínima · 14-19 leve · 20-28 moderada · 29-63 grave. Cribado, no diagnóstico.', L, y);
+    }
+    doc.setTextColor(0);
+    const name = (d.n || 'sin_nombre').replace(/[^\p{L}\p{N}]+/gu, '_');
+    doc.save(`Correccion_${d.t === 'ASRS' ? 'ASRS' : 'BDI-II'}_${name}_${d.f || 'fecha'}.pdf`);
+  }
+
+  $('list').addEventListener('click', e => {
+    const b = e.target.closest('button[data-k]'); if (!b) return;
+    if (!window.jspdf || !window.jspdf.jsPDF.API.autoTable) { window.print(); return; }
+    report(results[+b.dataset.k]);
+  });
+  $('file').addEventListener('change', e => { addFiles([...e.target.files]); e.target.value = ''; });
+  const drop = $('drop');
+  ['dragenter','dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave','drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => addFiles([...e.dataTransfer.files].filter(f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf')));
+  // evita que soltar un PDF fuera de la zona lo abra en el navegador
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', e => e.preventDefault());
+  $('reset').addEventListener('click', () => { results.length = 0; render(); });
+}
+</script>
+</body>
+</html>
