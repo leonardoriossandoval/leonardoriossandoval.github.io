@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuestionario BDI-II</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#1a1a1a;--mute:#5b5f66;--line:#c9ccd1;--acc:#1f4e79;--soft:#f3f5f8;--sel:#e8f0f8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#eceef1;color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.toolbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px max(4vw,14px);background:#fff;border-bottom:1px solid var(--line)}
+.toolbar b{font-weight:600}
+.back{color:var(--acc);font-weight:600;text-decoration:none}.back:hover{text-decoration:underline}
+.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.live{font-weight:600;color:var(--acc);margin-right:6px}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--acc);background:#fff;color:var(--acc);cursor:pointer}
+button.main{background:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #7aa7d6;outline-offset:2px}
+
+.sheet{max-width:980px;margin:24px auto;background:var(--bg);padding:32px 36px 28px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+h1{font:600 26px/1.15 "Source Serif 4",Georgia,serif;margin:0 0 16px;border-top:6px solid var(--ink);padding-top:12px}
+
+.data{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 14px;margin-bottom:16px}
+.data label{display:flex;flex-direction:column;font-size:13px;font-style:italic;color:var(--mute)}
+.data input{font:16px "Source Sans 3",sans-serif;color:var(--ink);border:0;border-bottom:1px solid var(--line);padding:6px 2px;background:transparent;width:100%}
+.c3{grid-column:span 3}.c2{grid-column:span 2}.c1{grid-column:span 1}
+.sexo{display:flex;gap:16px;align-items:center;min-height:38px}
+.sexo label{flex-direction:row;align-items:center;gap:6px;font-style:normal;color:var(--ink);font-size:16px}
+.sexo input{width:auto;accent-color:var(--acc)}
+.cap{font-size:13px;font-style:italic;color:var(--mute)}
+.instr{font-size:15px;margin:0 0 18px}
+.instr b{font-weight:600}
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <span><a class="back" href="../">← Leo Ríos</a> · <b>BDI-II</b> · rellena y descarga en PDF</span>
+  <div class="btns">
+    <span class="live" id="live" aria-live="polite"></span>
+    <button type="button" id="clear">Vaciar</button>
+    <button type="button" class="main" id="pdf">Generar PDF</button>
+  </div>
+</div>
+
+<div class="sheet" id="sheet">
+  <h1>Cuestionario BDI-II</h1>
+
+  <form class="data" id="datos" autocomplete="off">
+    <label class="c3">Nombre<input id="nombre" type="text"></label>
+    <label class="c1">Edad<input id="edad" type="number" min="0" max="120" inputmode="numeric"></label>
+    <div class="c2"><span class="cap">Sexo</span>
+      <div class="sexo"><label><input type="radio" name="sexo" value="H"> H</label><label><input type="radio" name="sexo" value="M"> M</label></div>
+    </div>
+    <label class="c2">Estado civil<input id="civil" type="text"></label>
+    <label class="c2">Profesión<input id="prof" type="text"></label>
+    <label class="c1">Estudios<input id="estudios" type="text"></label>
+    <label class="c1">Fecha<input id="fecha" type="date"></label>
+  </form>
+
+  <p class="instr"><b>Instrucciones:</b> Este cuestionario consiste en 21 grupos de afirmaciones. Por favor, lee con atención cada uno de ellos y, a continuación, señala cuál de las afirmaciones de cada grupo describe mejor el modo en el que te has sentido <b>DURANTE LAS DOS ÚLTIMAS SEMANAS, INCLUYENDO EL DÍA DE HOY</b>. Marca la afirmación elegida. Asegúrate de leer todas las afirmaciones dentro de cada grupo antes de efectuar la elección.</p>
+
+<style>
+.items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+fieldset{border:1px solid var(--line);border-radius:8px;margin:0;padding:10px 12px 8px}
+fieldset.miss{border-color:#e08a00;background:#fff8ec}
+legend{font-weight:600;padding:0 6px;font-size:16px}
+.op{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:start;gap:6px;padding:7px 6px;border-radius:6px;cursor:pointer;font-size:15px;line-height:1.35;min-height:40px}
+.op:hover{background:var(--soft)}
+.op input{position:absolute;opacity:0;pointer-events:none}
+.num{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;border:1.5px solid transparent;font-weight:600;font-size:14px;margin-top:-4px}
+.op.on{background:var(--sel)}
+.op.on .num{border-color:var(--ink)}
+.op:has(input:focus-visible){outline:3px solid #7aa7d6}
+
+.help{display:none;margin:18px 0 0;border:1px solid #b9cde3;background:#eef4fa;border-radius:8px;padding:12px 16px;font-size:15px}
+.help.show{display:block}
+.help b{font-weight:600}
+
+.result{margin-top:18px;border:1px solid var(--line);background:var(--soft);border-radius:6px;padding:12px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:center}
+.result .big{font:600 40px/1 "Source Serif 4",Georgia,serif;grid-row:span 2}
+.result .t{font-weight:600}
+.result .s{font-size:14px;color:var(--mute)}
+
+@media(max-width:760px){
+  .sheet{padding:20px 14px;margin:0}
+  .data{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .c3{grid-column:span 2}.c1,.c2{grid-column:span 1}
+  .items{grid-template-columns:minmax(0,1fr)}
+}
+@media print{
+  @page{size:A4;margin:10mm}
+  body{background:#fff}
+  .toolbar,.help{display:none!important}
+  .sheet{box-shadow:none;margin:0;max-width:none;padding:0}
+  fieldset{break-inside:avoid}
+  .op{padding:2px 4px;min-height:0;font-size:12.5px}
+  .op.on,.result{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+  <div class="items" id="items"></div>
+
+  <div class="help" id="help" role="note">
+    Si estás teniendo pensamientos de suicidio, no tienes que pasarlo solo/a: puedes llamar ahora al <b>024</b> (línea de atención a la conducta suicida, gratuita y disponible las 24 horas) o al <b>112</b> si hay un peligro inmediato.
+  </div>
+
+  <div class="result" id="result" aria-live="polite"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+  const o4 = a => a.map((t, i) => [i, String(i), t]);
+  // [título, [[puntuación, etiqueta, texto], ...]]
+  const Q = [
+    ['Tristeza', o4(['No me siento triste habitualmente.','Me siento triste gran parte del día.','Me siento triste continuamente.','Me siento tan triste o tan desgraciado que no puedo soportarlo.'])],
+    ['Pesimismo', o4(['No estoy desanimado sobre mi futuro.','Me siento más desanimado sobre mi futuro que antes.','No espero que las cosas mejoren.','Siento que mi futuro es desesperanzador y que las cosas sólo empeorarán.'])],
+    ['Sentimientos de fracaso', o4(['No me siento fracasado.','He fracasado más de lo que debería.','Cuando miro atrás, veo fracaso tras fracaso.','Me siento una persona totalmente fracasada.'])],
+    ['Pérdida de placer', o4(['Disfruto de las cosas que me gustan tanto como antes.','No disfruto de las cosas tanto como antes.','Obtengo muy poco placer de las cosas con las que antes disfrutaba.','No obtengo ningún placer de las cosas con las que antes disfrutaba.'])],
+    ['Sentimientos de culpa', o4(['No me siento especialmente culpable.','Me siento culpable de muchas cosas que he hecho o debería haber hecho.','Me siento bastante culpable la mayor parte del tiempo.','Me siento culpable constantemente.'])],
+    ['Sentimientos de castigo', o4(['No siento que esté siendo castigado.','Siento que puedo ser castigado.','Espero ser castigado.','Siento que estoy siendo castigado.'])],
+    ['Insatisfacción con uno mismo', o4(['Siento lo mismo que antes sobre mí mismo.','He perdido confianza en mí mismo.','Estoy decepcionado conmigo mismo.','No me gusto.'])],
+    ['Auto-críticas', o4(['No me critico o me culpo más que antes.','Soy más crítico conmigo mismo de lo que solía ser.','Critico todos mis defectos.','Me culpo por todo lo malo que sucede.'])],
+    ['Pensamientos o deseos de suicidio', o4(['No tengo ningún pensamiento de suicidio.','Tengo pensamientos de suicidio pero no los llevaría a cabo.','Me gustaría suicidarme.','Me suicidaría si tuviese oportunidad.'])],
+    ['Llanto', o4(['No lloro más de lo que solía hacerlo.','Lloro más de lo que solía hacerlo.','Lloro por cualquier cosa.','Tengo ganas de llorar continuamente, pero no puedo.'])],
+    ['Agitación', o4(['No estoy más inquieto o agitado que de costumbre.','Me siento más inquieto o agitado que de costumbre.','Estoy tan inquieto o agitado que me cuesta estarme quieto.','Estoy tan inquieto o agitado que tengo que estar continuamente moviéndome o haciendo algo.'])],
+    ['Pérdida de interés', o4(['No he perdido el interés por otras personas o actividades.','Estoy menos interesado que antes por otras personas o actividades.','He perdido la mayor parte de mi interés por los demás o por las cosas.','Me resulta difícil interesarme en algo.'])],
+    ['Indecisión', o4(['Tomo decisiones más o menos como siempre.','Tomar decisiones me resulta más difícil que de costumbre.','Tengo mucha más dificultad en tomar decisiones que de costumbre.','Tengo problemas para tomar cualquier decisión.'])],
+    ['Inutilidad', o4(['No me siento inútil.','No me considero tan valioso y útil como solía ser.','Me siento inútil en comparación con otras personas.','Me siento completamente inútil.'])],
+    ['Pérdida de energía', o4(['Tengo tanta energía como siempre.','Tengo menos energía de la que solía tener.','No tengo suficiente energía para hacer muchas cosas.','No tengo suficiente energía para hacer nada.'])],
+    ['Cambios en el patrón de sueño', [[0,'0','No he experimentado ningún cambio en mi patrón de sueño.'],[1,'1a','Duermo algo más de lo habitual.'],[1,'1b','Duermo algo menos de lo habitual.'],[2,'2a','Duermo mucho más de lo habitual.'],[2,'2b','Duermo mucho menos de lo habitual.'],[3,'3a','Duermo la mayor parte del día.'],[3,'3b','Me despierto 1 ó 2 horas más temprano y no puedo volver a dormir.']]],
+    ['Irritabilidad', o4(['No estoy más irritable de lo habitual.','Estoy más irritable de lo habitual.','Estoy mucho más irritable de lo habitual.','Estoy irritable continuamente.'])],
+    ['Cambios en el apetito', [[0,'0','No he experimentado ningún cambio en el apetito.'],[1,'1a','Mi apetito es algo menor de lo habitual.'],[1,'1b','Mi apetito es algo mayor de lo habitual.'],[2,'2a','Mi apetito es mucho menor que antes.'],[2,'2b','Mi apetito es mucho mayor de lo habitual.'],[3,'3a','He perdido completamente el apetito.'],[3,'3b','Tengo ganas de comer continuamente.']]],
+    ['Dificultad de concentración', o4(['Puedo concentrarme tan bien como siempre.','No puedo concentrarme tan bien como habitualmente.','Me cuesta mantenerme concentrado en algo durante mucho tiempo.','No puedo concentrarme en nada.'])],
+    ['Cansancio o fatiga', o4(['No estoy más cansado o fatigado que de costumbre.','Me canso o fatigo más fácilmente que de costumbre.','Estoy demasiado cansado o fatigado para hacer muchas cosas que antes solía hacer.','Estoy demasiado cansado o fatigado para hacer la mayoría de las cosas que antes solía hacer.'])],
+    ['Pérdida de interés en el sexo', o4(['No he notado ningún cambio reciente en mi interés por el sexo.','Estoy menos interesado por el sexo de lo que solía estar.','Estoy mucho menos interesado por el sexo ahora.','He perdido completamente el interés por el sexo.'])]
+  ];
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  $('items').innerHTML = Q.map(([t, ops], i) => `<fieldset id="f${i}"><legend>${i + 1}. ${esc(t)}</legend>${
+    ops.map(([, lab, txt], j) => `<label class="op"><input type="radio" name="q${i}" value="${j}"><span class="num">${lab}</span><span>${esc(txt)}</span></label>`).join('')
+  }</fieldset>`).join('');
+
+  // índice de la opción elegida (o null)
+  const pick = i => { const c = document.querySelector(`input[name=q${i}]:checked`); return c ? +c.value : null; };
+  const band = t => t <= 13 ? 'Mínima' : t <= 19 ? 'Leve' : t <= 28 ? 'Moderada' : 'Grave';
+
+  function totals(){
+    let total = 0, n = 0;
+    Q.forEach((q, i) => { const p = pick(i); if (p !== null) { n++; total += q[1][p][0]; } });
+    return {total, n};
+  }
+
+  function update(){
+    document.querySelectorAll('.op').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
+    const {total, n} = totals();
+    const s9 = pick(8);
+    $('help').classList.toggle('show', s9 !== null && s9 > 0);
+    $('live').textContent = `${n}/21 · ${total} pts`;
+    $('result').innerHTML = `<div class="big">${total}</div>
+      <div class="t">Puntuación total${n === 21 ? ` · ${band(total)}` : ` (parcial, ${n}/21 respondidos)`}</div>
+      <div class="s">Rangos orientativos: 0-13 mínima · 14-19 leve · 20-28 moderada · 29-63 grave. Herramienta de cribado; no es un diagnóstico.</div>`;
+  }
+
+  const today = new Date(), pad = x => String(x).padStart(2, '0');
+  $('fecha').value = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+  const fmt = v => v ? v.split('-').reverse().join('/') : '';
+
+  document.addEventListener('change', e => {
+    if (e.target.name && e.target.name.startsWith('q')) { e.target.closest('fieldset').classList.remove('miss'); update(); }
+  });
+
+  $('clear').addEventListener('click', () => {
+    document.querySelectorAll('input[type=radio]').forEach(r => r.checked = false);
+    ['nombre','edad','civil','prof','estudios'].forEach(id => $(id).value = '');
+    document.querySelectorAll('fieldset.miss').forEach(f => f.classList.remove('miss'));
+    update();
+  });
+
+  // PDF directo con jsPDF: dos columnas como el original, número elegido rodeado con un círculo
+  function buildPdf(){
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({unit: 'mm', format: 'a4'});
+    const L = 14, R = 196, W = R - L, TOP = 14, BOTTOM = 284;
+    let y = TOP;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(14);
+    doc.text('CUESTIONARIO BDI-II', L, y + 2); y += 9;
+
+    const field = (label, val, x, yy, w) => {
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(0);
+      doc.text(label, x, yy);
+      const lw = doc.getTextWidth(label) + 1.5;
+      doc.setFont('helvetica', 'bold');
+      doc.text(doc.splitTextToSize(val || '', w - lw)[0] || '', x + lw, yy);
+      doc.setDrawColor(150); doc.setLineWidth(0.15); doc.setLineDashPattern([0.4, 0.8], 0);
+      doc.line(x + lw, yy + 1, x + w - 3, yy + 1); doc.setLineDashPattern([], 0);
+    };
+    const sexo = (document.querySelector('input[name=sexo]:checked') || {}).value || '';
+    field('Nombre:', $('nombre').value.trim(), L, y, 92);
+    field('Edad:', $('edad').value, L + 92, y, 24);
+    doc.setFont('helvetica', 'normal'); doc.text('Sexo', L + 118, y);
+    ['H', 'M'].forEach((s, k) => {
+      const x = L + 128 + k * 7; doc.text(s, x, y);
+      if (sexo === s) { doc.setLineWidth(0.3); doc.setDrawColor(0); doc.circle(x + 1.1, y - 1.2, 2.4); }
+    });
+    field('Fecha:', fmt($('fecha').value), L + 146, y, 36);
+    y += 6.5;
+    field('Estado civil:', $('civil').value.trim(), L, y, 62);
+    field('Profesión:', $('prof').value.trim(), L + 62, y, 62);
+    field('Estudios:', $('estudios').value.trim(), L + 124, y, 58);
+    y += 7;
+
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(0);
+    const ins = 'INSTRUCCIONES: Este cuestionario consiste en 21 grupos de afirmaciones. Por favor, lee con atención cada uno de ellos y, a continuación, señala cuál de las afirmaciones de cada grupo describe mejor el modo en el que te has sentido DURANTE LAS DOS ÚLTIMAS SEMANAS, INCLUYENDO EL DÍA DE HOY. Rodea con un círculo el número que se encuentre escrito a la izquierda. Asegúrate de leer todas las afirmaciones dentro de cada grupo antes de efectuar la elección.';
+    const il = doc.splitTextToSize(ins, W); doc.text(il, L, y); y += il.length * 3.9 + 4;
+
+    // Columnas
+    const GAP = 8, CW = (W - GAP) / 2, LH = 3.85, NUMW = 8;
+    const colX = [L, L + CW + GAP];
+    let col = 0, cy = y, pageTop = y;
+    const measure = ([t, ops]) => {
+      doc.setFontSize(8.8);
+      return 5 + ops.reduce((h, o) => h + doc.splitTextToSize(o[2], CW - NUMW - 1).length * LH + 0.6, 0) + 3;
+    };
+    Q.forEach((q, i) => {
+      const h = measure(q);
+      if (cy + h > BOTTOM) {
+        if (col === 0) { col = 1; cy = pageTop; }
+        else { doc.addPage(); col = 0; pageTop = TOP; cy = TOP; }
+      }
+      const x = colX[col];
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(9.8); doc.setTextColor(0);
+      doc.text(`${i + 1}. ${q[0]}`, x, cy + 3.2);
+      cy += 5.4;
+      const p = pick(i);
+      q[1].forEach(([, lab, txt], j) => {
+        const sel = p === j;
+        doc.setFontSize(8.8);
+        doc.setFont('helvetica', sel ? 'bold' : 'normal');
+        const lines = doc.splitTextToSize(txt, CW - NUMW - 1);
+        const lw = doc.getTextWidth(lab), lx = x + 5;
+        doc.text(lab, lx, cy + 2.9, {align: 'right'}); doc.text('.', lx, cy + 2.9);
+        doc.text(lines, x + NUMW, cy + 2.9);
+        if (sel) { doc.setDrawColor(0); doc.setLineWidth(0.35); doc.circle(lx - lw / 2, cy + 1.8, Math.max(2.3, lw / 2 + 1.1)); }
+        cy += lines.length * LH + 0.6;
+      });
+      cy += 3;
+    });
+
+    // Total
+    const {total, n} = totals();
+    let ty = cy + 4;
+    let tx = colX[col];
+    if (ty + 22 > BOTTOM) {
+      if (col === 0) { tx = colX[1]; ty = pageTop; } else { doc.addPage(); tx = L; ty = TOP; }
+    }
+    doc.setFillColor(243, 245, 248); doc.setDrawColor(200); doc.setLineWidth(0.2);
+    doc.roundedRect(tx, ty, CW, 20, 1.5, 1.5, 'FD');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(0);
+    doc.text('PUNTUACIÓN TOTAL:', tx + 4, ty + 7);
+    doc.setFont('times', 'bold'); doc.setFontSize(18);
+    doc.text(String(total), tx + CW - 4, ty + 8, {align: 'right'});
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.2); doc.setTextColor(90);
+    doc.text(n === 21 ? `Nivel orientativo: ${band(total)}` : `Parcial: ${n}/21 ítems respondidos`, tx + 4, ty + 12.5);
+    doc.text(doc.splitTextToSize('0-13 mínima · 14-19 leve · 20-28 moderada · 29-63 grave. Cribado, no diagnóstico.', CW - 8), tx + 4, ty + 16.5);
+    doc.setTextColor(0);
+
+    const pages = doc.getNumberOfPages();
+    for (let k = 1; k <= pages; k++) { doc.setPage(k); doc.setFontSize(7.5); doc.setTextColor(120); doc.text(`BDI-II · ${k}/${pages}`, R, 292, {align: 'right'}); }
+    doc.setTextColor(0);
+    return doc;
+  }
+
+  $('pdf').addEventListener('click', () => {
+    const missing = Q.map((_, i) => i).filter(i => pick(i) === null);
+    document.querySelectorAll('fieldset').forEach((f, i) => f.classList.toggle('miss', missing.includes(i)));
+    if (missing.length) {
+      const go = window.confirm(`Faltan ${missing.length} grupo(s) por responder (marcados en naranja). ¿Generar el PDF igualmente?`);
+      if (!go) { $('f' + missing[0]).scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
+    }
+    document.querySelectorAll('fieldset.miss').forEach(f => f.classList.remove('miss'));
+    update();
+    const name = ($('nombre').value.trim() || 'sin_nombre').replace(/[^\p{L}\p{N}]+/gu, '_');
+    const file = `BDI-II_${name}_${$('fecha').value || 'fecha'}.pdf`;
+    if (!window.jspdf) { window.print(); return; } // sin conexión: imprimir → Guardar como PDF
+    try { buildPdf().save(file); }
+    catch (err) { console.error(err); window.print(); }
+  });
+
+  update();
+}
+</script>
+</body>
+</html>
